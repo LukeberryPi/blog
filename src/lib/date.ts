@@ -15,7 +15,7 @@ const MONTHS = [
 
 const SHORT_MONTHS = MONTHS.map((month) => month.slice(0, 3));
 
-function ordinalSuffix(day: number): string {
+export function ordinalSuffix(day: number): string {
   const rem100 = day % 100;
   if (rem100 >= 11 && rem100 <= 13) {
     return "th";

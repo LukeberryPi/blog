@@ -1,0 +1,184 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import Conversation from "../../../components/image-playground/Conversation.astro";
+import ArrowLeft from "@lucide/astro/icons/arrow-left";
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import {
+  formatClock,
+  formatDay,
+  getImage,
+  images,
+  PLAYGROUND_PATH,
+} from "../../../lib/image-playground";
+import type { PlaygroundImage } from "../../../lib/image-playground";
+
+export function getStaticPaths() {
+  return images.map((image) => ({
+    params: { n: String(image.n) },
+    props: { image },
+  }));
+}
+
+interface Props {
+  image: PlaygroundImage;
+}
+
+const { image } = Astro.props;
+const previous = getImage(image.n - 1);
+const next = getImage(image.n + 1);
+const related = image.related.flatMap((n) => getImage(n) ?? []);
+const ratio = (image.width / image.height).toFixed(4);
+const neighbours = [
+  { image: previous, label: "Previous", Icon: ArrowLeft },
+  { image: next, label: "Next", Icon: ArrowRight },
+];
+---
+
+<Layout
+  title={`No. ${image.n} - Image playground - Luke Berry`}
+  description={image.prompt}
+  ogImage={{
+    path: image.full,
+    width: image.fullWidth,
+    height: image.fullHeight,
+    alt: image.prompt,
+  }}
+>
+  <div class="flex flex-col items-center gap-4 pb-10 text-center">
+    <a
+      href={`${PLAYGROUND_PATH}#${image.n}`}
+      data-astro-reload
+      class="group flex items-center gap-2 text-sm text-zinc-500 underline-offset-4 sm:hover:underline dark:text-zinc-400"
+    >
+      <ArrowLeft
+        class="size-4 motion-safe:transition-transform motion-safe:sm:group-hover:-translate-x-0.5"
+        stroke-width={1.4}
+      />
+      Image playground
+    </a>
+    <h1 class="text-5xl tabular-nums max-sm:text-4xl">No. {image.n}</h1>
+    <p class="text-sm text-zinc-500 max-sm:text-xs dark:text-zinc-400">
+      {formatDay(image.startedAt)}, {formatClock(image.startedAt)} {"//"} batch {
+        image.batch
+      }, prompt {image.slot} {"//"}
+      <span class="text-nowrap">{image.width} × {image.height}</span>
+    </p>
+  </div>
+
+  <figure
+    class="relative left-1/2 flex w-[min(64rem,calc(100vw-3rem))] -translate-x-1/2 justify-center"
+  >
+    <img
+      src={image.full}
+      alt={image.prompt}
+      width={image.fullWidth}
+      height={image.fullHeight}
+      class="h-auto w-[min(100%,calc(80svh*var(--ar)))] rounded outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+      style={`--ar:${ratio};background-color:${image.color}`}
+      transition:name={`playground-${image.n}`}
+    />
+  </figure>
+
+  <div class="mt-10 flex flex-col gap-12">
+    <Conversation image={image} />
+
+    <nav aria-label="Previous and next images" class="grid grid-cols-2 gap-4">
+      {
+        neighbours.map(({ image: neighbour, label, Icon }, index) =>
+          neighbour ? (
+            <a
+              href={neighbour.href}
+              data-step={index === 0 ? "previous" : "next"}
+              class:list={[
+                "group flex flex-col divide-y divide-zinc-400 overflow-hidden rounded ring-1 ring-zinc-400 sm:hover:bg-zinc-100 dark:divide-zinc-500 dark:ring-zinc-500 sm:dark:hover:bg-zinc-800",
+                index === 1 && "col-start-2",
+              ]}
+            >
+              <img
+                src={neighbour.thumb}
+                alt=""
+                width={Math.round((400 * neighbour.width) / neighbour.height)}
+                height="400"
+                loading="lazy"
+                class="aspect-[3/2] w-full object-cover"
+                style={`background-color:${neighbour.color}`}
+                transition:name={`playground-${neighbour.n}`}
+              />
+              <span
+                class:list={[
+                  "flex items-center gap-2 p-3 text-sm",
+                  index === 1 && "justify-end",
+                ]}
+              >
+                {index === 0 && (
+                  <Icon
+                    class="size-4 shrink-0 motion-safe:transition-transform motion-safe:sm:group-hover:-translate-x-0.5"
+                    stroke-width={1.4}
+                  />
+                )}
+                {label}<span class="sr-only"> No. {neighbour.n}</span>
+                {index === 1 && (
+                  <Icon
+                    class="size-4 shrink-0 motion-safe:transition-transform motion-safe:sm:group-hover:translate-x-0.5"
+                    stroke-width={1.4}
+                  />
+                )}
+              </span>
+            </a>
+          ) : null,
+        )
+      }
+    </nav>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl">More like this</h2>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {
+          related.map((other) => (
+            <a
+              href={other.href}
+              aria-label={`No. ${other.n}: ${other.prompt}`}
+              class="aspect-[3/2] overflow-hidden rounded outline-sky-600 hover:outline-1 hover:outline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 dark:outline-sky-500"
+              style={`background-color:${other.color}`}
+            >
+              <img
+                src={other.thumb}
+                alt=""
+                width={Math.round((400 * other.width) / other.height)}
+                height="400"
+                loading="lazy"
+                class="size-full rounded object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+              />
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { navigate } from "astro:transitions/client";
+
+  // ← and → step through the catalog. Registered once; reads the links of
+  // whichever image page is showing.
+  document.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
+      return;
+    }
+    if (document.activeElement?.closest("input, textarea, select, [contenteditable]")) {
+      return;
+    }
+    const step = new Map([
+      ["ArrowLeft", "previous"],
+      ["ArrowRight", "next"],
+    ]).get(event.key);
+    const link = step
+      ? document.querySelector<HTMLAnchorElement>(`[data-step="${step}"]`)
+      : null;
+    if (link) {
+      event.preventDefault();
+      void navigate(link.href);
+    }
+  });
+</script>

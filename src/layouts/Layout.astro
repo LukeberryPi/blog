@@ -8,15 +8,26 @@ import ScrollToTop from "../components/ScrollToTop.astro";
 interface Props {
   title?: string;
   description?: string;
+  ogImage?: { path: string; width: number; height: number; alt: string };
+  // Pages that build their layout in a script opt out of the client router, so
+  // the browser restores their scroll position on Back.
+  clientRouter?: boolean;
 }
 
 const {
   title = "Luke Berry",
   description = "Luke Berry's personal website",
+  ogImage = {
+    path: "/og.png",
+    width: 1200,
+    height: 630,
+    alt: "Luke Berry, Software Engineer",
+  },
+  clientRouter = true,
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
-const ogImageUrl = new URL("/og.png", Astro.site).href;
+const ogImageUrl = new URL(ogImage.path, Astro.site).href;
 
 const footerLinks = [
   { href: "https://github.com/LukeberryPi/blog", label: "Code" },
@@ -41,11 +52,11 @@ const footerLinks = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Luke Berry, Software Engineer" />
+    <meta property="og:image:width" content={String(ogImage.width)} />
+    <meta property="og:image:height" content={String(ogImage.height)} />
+    <meta property="og:image:alt" content={ogImage.alt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <ClientRouter />
+    {clientRouter && <ClientRouter />}
     <script is:inline>
       (function () {
         function applyStoredTheme() {

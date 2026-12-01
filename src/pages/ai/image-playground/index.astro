@@ -1,0 +1,106 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import AgentPill from "../../../components/image-playground/AgentPill.astro";
+import {
+  formatNumber,
+  IMAGE_BASE,
+  images,
+  PLAYGROUND_PATH,
+} from "../../../lib/image-playground";
+
+const [first] = images;
+const total = formatNumber(images.length);
+
+// [number, width / height, placeholder colour, prompt] for the grid script.
+const tiles = images.map((image) => [
+  image.n,
+  Number((image.width / image.height).toFixed(3)),
+  image.color,
+  image.prompt,
+]);
+const tileData = JSON.stringify(tiles).replaceAll("<", String.raw`\u003c`);
+---
+
+<Layout
+  title="Image playground - Luke Berry"
+  description={`${total} images. Claude Opus 5.5 wrote every prompt and GPT-6.2 Sol rendered every image.`}
+  ogImage={{
+    path: "/ai/image-playground/og.jpg",
+    width: 1200,
+    height: 630,
+    alt: "A mosaic of images from the image playground",
+  }}
+  clientRouter={false}
+>
+  <h1 class="mb-16 mt-4 text-center text-5xl max-sm:text-4xl">
+    Image playground
+  </h1>
+  <div class="flex flex-col gap-3 leading-relaxed text-zinc-600 dark:text-zinc-300/80">
+    <p>
+      <AgentPill agent={first.prompter} class="me-1" /> wrote every prompt.
+    </p>
+    <p>
+      <AgentPill agent={first.renderer} class="me-1" /> rendered all {total} images over 26
+      hours, until it hit its usage limit.
+    </p>
+    <p>Pick any image to see its prompt.</p>
+  </div>
+
+  <section
+    aria-label={`All ${total} images`}
+    class="relative left-1/2 mt-12 w-[min(80rem,calc(100vw-3rem))] -translate-x-1/2"
+  >
+    <div
+      data-grid
+      data-path={PLAYGROUND_PATH}
+      data-image-base={IMAGE_BASE}
+      class="relative"
+    >
+    </div>
+    <noscript>
+      <p class="py-8 text-center">
+        <a
+          href={first.href}
+          class="underline decoration-sky-500 underline-offset-4 dark:decoration-sky-600"
+        >
+          Browse them one by one, starting with No. 1
+        </a>
+      </p>
+    </noscript>
+  </section>
+  <script is:inline type="application/json" id="pg-tiles" set:html={tileData} />
+</Layout>
+
+<style is:global>
+  @reference "../../../styles/globals.css";
+
+  .pg-tile {
+    @apply absolute top-0 left-0 rounded outline-sky-600 dark:outline-sky-500;
+  }
+
+  @media (hover: hover) {
+    .pg-tile:hover {
+      @apply z-10 outline-1 outline-offset-2;
+    }
+  }
+
+  .pg-tile:focus-visible,
+  .pg-tile[data-returned]:focus {
+    @apply z-10 outline-2 outline-offset-2;
+  }
+
+  .pg-tile img {
+    @apply size-full rounded object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10;
+    transition: opacity 150ms ease-out;
+  }
+
+  .pg-tile img:not([data-loaded]) {
+    opacity: 0;
+  }
+</style>
+
+<script>
+  import { setupImageGrid } from "../../../scripts/image-playground";
+
+  setupImageGrid();
+</script>

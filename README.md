@@ -45,6 +45,16 @@ draft: true
 ---
 ```
 
+## Image playground
+
+`/ai/image-playground` catalogs 1,114 images. Claude Opus 5.5 wrote the prompts and GPT-6.2 Sol rendered them.
+
+- `src/data/image-playground.json` has one entry per image: the prompt, the agents involved, size, timing and color.
+- The WebP files live in the `lukeberrypi-images` R2 bucket, served from `images.lukeberrypi.com`: `image-playground/thumbs/` (400px tall) and `image-playground/full/` (up to 1280px), named by catalog number. `IMAGE_BASE` in `src/lib/image-playground.ts` points there.
+- "More like this" is computed at build time in `src/lib/image-playground.ts`.
+- The grid page lays out its tiles in `src/scripts/image-playground.ts` and only keeps the ones near the screen in the page, so scrolling stays smooth.
+- Every image also gets its own page at `/ai/image-playground/<number>`, with its own preview card for sharing.
+
 ## Deployment
 
 Hosted on Cloudflare Workers with static assets. `wrangler.jsonc` configures the `lukeberrypi-blog` Worker and both `lukeberrypi.com` and `www.lukeberrypi.com`.
