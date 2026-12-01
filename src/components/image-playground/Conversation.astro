@@ -1,0 +1,46 @@
+---
+import AgentPill from "./AgentPill.astro";
+import { formatDuration } from "../../lib/image-playground";
+import type { PlaygroundImage } from "../../lib/image-playground";
+
+interface Props {
+  image: PlaygroundImage;
+}
+
+const { image } = Astro.props;
+---
+
+<ol class="flex flex-col gap-6" aria-label="How this image was made">
+  <li class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+      <AgentPill agent={image.prompter} />
+      <span class="text-zinc-500 dark:text-zinc-400">wrote the prompt</span>
+    </div>
+    <blockquote
+      class="border-l-2 border-sky-500 pl-3 leading-relaxed text-zinc-600 dark:border-sky-600 dark:text-zinc-300/80"
+    >
+      {image.prompt}
+    </blockquote>
+  </li>
+  {
+    image.revisedPrompt && (
+      <li class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <AgentPill agent={image.renderer} />
+          <span class="text-zinc-500 dark:text-zinc-400">
+            reworded it before rendering
+          </span>
+        </div>
+        <blockquote class="border-l-2 border-zinc-400 pl-3 leading-relaxed text-zinc-600 dark:border-zinc-500 dark:text-zinc-300/80">
+          {image.revisedPrompt}
+        </blockquote>
+      </li>
+    )
+  }
+  <li class="flex flex-wrap items-center gap-2 text-sm">
+    <AgentPill agent={image.renderer} />
+    <span class="text-zinc-500 dark:text-zinc-400">
+      rendered it in {formatDuration(image.renderMs)}
+    </span>
+  </li>
+</ol>

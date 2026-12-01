@@ -1,0 +1,20 @@
+---
+import { agents } from "../../lib/image-playground";
+import type { AgentId } from "../../lib/image-playground";
+
+interface Props {
+  agent: AgentId;
+  class?: string;
+}
+
+const { agent, class: className } = Astro.props;
+---
+
+<span
+  class:list={[
+    "inline-block rounded-full px-2.5 py-0.5 text-sm text-nowrap",
+    agents[agent].pillClass,
+    className,
+  ]}
+  title={`${agents[agent].name}, by ${agents[agent].maker}`}
+>{agents[agent].name}</span>
